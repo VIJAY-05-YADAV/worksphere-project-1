@@ -1,0 +1,11 @@
+# Manual verification checklist
+- [ ] `docker compose up --build` starts all four services.
+- [ ] API `/api/v1/health` reports database connected.
+- [ ] Register a new organization with a 10+ character password.
+- [ ] Login with the new user.
+- [ ] Create a project and confirm it appears after refresh.
+- [ ] Create a task, mark it complete, and reopen it.
+- [ ] Create a second organization/user and verify the first org's records are not returned.
+- [ ] Analytics rejects a wrong API key and accepts the configured key.
+- [ ] Run the CSV processor and inspect `report.json`.
+- [ ] Stop/restart containers and verify persisted database data.

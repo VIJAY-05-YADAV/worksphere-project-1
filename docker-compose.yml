@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-worksphere}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-local-password}
+      POSTGRES_DB: ${POSTGRES_DB:-worksphere}
+    ports: ["5432:5432"]
+    volumes: [worksphere_data:/var/lib/postgresql/data, ./database/migrations:/docker-entrypoint-initdb.d:ro]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  backend:
+    build: ./backend
+    environment:
+      PORT: 5000
+      DATABASE_URL: postgres://${POSTGRES_USER:-worksphere}:${POSTGRES_PASSWORD:-change-this-local-password}@db:5432/${POSTGRES_DB:-worksphere}
+      JWT_SECRET: ${JWT_SECRET:-replace-with-a-long-random-secret-before-deployment}
+      CORS_ORIGIN: http://localhost:3001
+    ports: ["5000:5000"]
+    depends_on:
+      db: {condition: service_healthy}
+  analytics:
+    build: ./analytics
+    environment:
+      API_KEY: ${ANALYTICS_API_KEY:-local-analytics-key}
+      DATABASE_URL: postgres://${POSTGRES_USER:-worksphere}:${POSTGRES_PASSWORD:-change-this-local-password}@db:5432/${POSTGRES_DB:-worksphere}
+    ports: ["8000:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+  frontend:
+    build: ./frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:5000/api/v1
+    ports: ["3001:3000"]
+    depends_on: [backend]
+volumes:
+  worksphere_data:

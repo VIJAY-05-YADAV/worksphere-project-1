@@ -1,0 +1,17 @@
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE TABLE IF NOT EXISTS organizations(id BIGSERIAL PRIMARY KEY,name TEXT NOT NULL,slug TEXT NOT NULL UNIQUE,created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS users(id BIGSERIAL PRIMARY KEY,name TEXT NOT NULL,email TEXT NOT NULL UNIQUE,password_hash TEXT NOT NULL,created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS memberships(id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,organization_id BIGINT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,role TEXT NOT NULL CHECK(role IN ('owner','admin','manager','member')),created_at TIMESTAMPTZ DEFAULT now(),UNIQUE(user_id,organization_id));
+CREATE TABLE IF NOT EXISTS teams(id BIGSERIAL PRIMARY KEY,organization_id BIGINT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,name TEXT NOT NULL,created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS team_members(team_id BIGINT REFERENCES teams(id) ON DELETE CASCADE,user_id BIGINT REFERENCES users(id) ON DELETE CASCADE,PRIMARY KEY(team_id,user_id));
+CREATE TABLE IF NOT EXISTS projects(id BIGSERIAL PRIMARY KEY,name TEXT NOT NULL,description TEXT DEFAULT '',status TEXT DEFAULT 'active',created_at TIMESTAMPTZ DEFAULT now(),organization_id BIGINT REFERENCES organizations(id));
+CREATE TABLE IF NOT EXISTS milestones(id BIGSERIAL PRIMARY KEY,project_id BIGINT REFERENCES projects(id) ON DELETE CASCADE,title TEXT NOT NULL,due_date DATE,status TEXT DEFAULT 'open');
+CREATE TABLE IF NOT EXISTS tasks(id BIGSERIAL PRIMARY KEY,title TEXT NOT NULL,description TEXT DEFAULT '',completed BOOLEAN DEFAULT false,project_id BIGINT REFERENCES projects(id) ON DELETE SET NULL,created_at TIMESTAMPTZ DEFAULT now(),priority TEXT DEFAULT 'medium',done BOOLEAN DEFAULT false,project TEXT,organization_id BIGINT REFERENCES organizations(id));
+CREATE TABLE IF NOT EXISTS comments(id BIGSERIAL PRIMARY KEY,task_id BIGINT REFERENCES tasks(id) ON DELETE CASCADE,user_id BIGINT REFERENCES users(id),body TEXT NOT NULL,created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS attachments(id BIGSERIAL PRIMARY KEY,task_id BIGINT REFERENCES tasks(id) ON DELETE CASCADE,file_name TEXT NOT NULL,storage_key TEXT NOT NULL,created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS invitations(id BIGSERIAL PRIMARY KEY,organization_id BIGINT REFERENCES organizations(id) ON DELETE CASCADE,email TEXT NOT NULL,role TEXT NOT NULL,token TEXT NOT NULL UNIQUE,expires_at TIMESTAMPTZ NOT NULL,created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS activity_logs(id BIGSERIAL PRIMARY KEY,organization_id BIGINT REFERENCES organizations(id) ON DELETE CASCADE,user_id BIGINT REFERENCES users(id),entity_type TEXT NOT NULL,entity_id BIGINT,action TEXT NOT NULL,metadata JSONB DEFAULT '{}',created_at TIMESTAMPTZ DEFAULT now());
+CREATE INDEX IF NOT EXISTS idx_projects_org ON projects(organization_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_org_created ON tasks(organization_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_tasks_project ON tasks(project_id);
+CREATE INDEX IF NOT EXISTS idx_activity_org_created ON activity_logs(organization_id,created_at DESC);
