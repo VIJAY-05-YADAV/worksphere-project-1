@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -24,51 +24,50 @@ type Member = {
   role: string;
 };
 
-const initialProjects: Project[] = [
-  { id: 1, name: "Website Development", description: "Company website project", status: "In Progress" },
-  { id: 2, name: "Mobile App Design", description: "Mobile application UI", status: "Planning" },
-  { id: 3, name: "Marketing Campaign", description: "Marketing and promotion", status: "Completed" },
+const starterProjects: Project[] = [
+  { id: 1, name: "Website Development", description: "Company website redesign", status: "In Progress" },
+  { id: 2, name: "Mobile App Design", description: "Mobile application experience", status: "Planning" },
+  { id: 3, name: "Marketing Campaign", description: "Brand growth and promotion", status: "Completed" }
 ];
 
-const initialTasks: Task[] = [
+const starterTasks: Task[] = [
   { id: 1, title: "Complete project setup", project: "Website Development", priority: "High", done: false },
-  { id: 2, title: "Design dashboard", project: "Mobile App Design", priority: "Medium", done: false },
-  { id: 3, title: "Review team work", project: "Marketing Campaign", priority: "Low", done: true },
+  { id: 2, title: "Design dashboard screens", project: "Mobile App Design", priority: "Medium", done: false },
+  { id: 3, title: "Review marketing strategy", project: "Marketing Campaign", priority: "Low", done: true },
+  { id: 4, title: "Prepare weekly progress report", project: "Website Development", priority: "High", done: false }
 ];
 
-const initialMembers: Member[] = [
+const starterMembers: Member[] = [
   { id: 1, name: "Admin", email: "admin@worksphere.com", role: "Administrator" },
   { id: 2, name: "Project Manager", email: "manager@worksphere.com", role: "Manager" },
-  { id: 3, name: "Developer", email: "developer@worksphere.com", role: "Developer" },
+  { id: 3, name: "Developer", email: "developer@worksphere.com", role: "Developer" }
 ];
 
-const menu = [
-  { name: "Dashboard", icon: "🏠" },
-  { name: "Projects", icon: "📁" },
+const navigation = [
+  { name: "Overview", icon: "▦" },
+  { name: "Projects", icon: "◫" },
   { name: "Tasks", icon: "✓" },
-  { name: "Team Members", icon: "👥" },
-  { name: "Settings", icon: "⚙️" },
+  { name: "Team", icon: "♧" },
+  { name: "Settings", icon: "⚙" }
 ];
 
 export default function Home() {
-  const [page, setPage] = useState("Dashboard");
-  const [projects, setProjects] = useState<Project[]>(initialProjects);
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
-  const [members, setMembers] = useState<Member[]>(initialMembers);
+  const [page, setPage] = useState("Overview");
+  const [projects, setProjects] = useState(starterProjects);
+  const [tasks, setTasks] = useState(starterTasks);
+  const [members, setMembers] = useState(starterMembers);
   const [workspace, setWorkspace] = useState("WorkSphere Workspace");
   const [profile, setProfile] = useState("Admin");
-  const [notifications, setNotifications] = useState(true);
   const [search, setSearch] = useState("");
-  const [loaded, setLoaded] = useState(false);
-
   const [projectName, setProjectName] = useState("");
   const [projectDescription, setProjectDescription] = useState("");
   const [taskName, setTaskName] = useState("");
-  const [taskProject, setTaskProject] = useState("");
+  const [taskProject, setTaskProject] = useState("Website Development");
   const [taskPriority, setTaskPriority] = useState("Medium");
   const [memberName, setMemberName] = useState("");
   const [memberEmail, setMemberEmail] = useState("");
   const [memberRole, setMemberRole] = useState("Developer");
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     try {
@@ -78,41 +77,46 @@ export default function Home() {
         if (Array.isArray(data.projects)) setProjects(data.projects);
         if (Array.isArray(data.tasks)) setTasks(data.tasks);
         if (Array.isArray(data.members)) setMembers(data.members);
-        if (typeof data.workspace === "string") setWorkspace(data.workspace);
-        if (typeof data.profile === "string") setProfile(data.profile);
-        if (typeof data.notifications === "boolean") setNotifications(data.notifications);
+        if (data.workspace) setWorkspace(data.workspace);
+        if (data.profile) setProfile(data.profile);
       }
     } catch {
-      console.log("Could not load saved workspace data.");
+      console.warn("Saved workspace data could not be loaded.");
     }
     setLoaded(true);
   }, []);
 
   useEffect(() => {
-    if (!loaded) return;
-    localStorage.setItem("worksphere-data", JSON.stringify({
-      projects, tasks, members, workspace, profile, notifications
-    }));
-  }, [loaded, projects, tasks, members, workspace, profile, notifications]);
+    if (loaded) {
+      localStorage.setItem("worksphere-data", JSON.stringify({
+        projects, tasks, members, workspace, profile
+      }));
+    }
+  }, [loaded, projects, tasks, members, workspace, profile]);
 
-  const completedTasks = tasks.filter(t => t.done).length;
-  const filteredProjects = projects.filter(p =>
-    p.name.toLowerCase().includes(search.toLowerCase())
+  const completed = tasks.filter(t => t.done).length;
+  const progress = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
+  const activeProjects = projects.filter(p => p.status !== "Completed").length;
+  const pendingTasks = tasks.filter(t => !t.done).length;
+
+  const filteredTasks = useMemo(
+    () => tasks.filter(t =>
+      (t.title + " " + t.project).toLowerCase().includes(search.toLowerCase())
+    ), [tasks, search]
   );
-  const filteredTasks = tasks.filter(t =>
-    t.title.toLowerCase().includes(search.toLowerCase())
-  );
-  const filteredMembers = members.filter(m =>
-    m.name.toLowerCase().includes(search.toLowerCase()) ||
-    m.email.toLowerCase().includes(search.toLowerCase())
+
+  const filteredProjects = useMemo(
+    () => projects.filter(p =>
+      (p.name + " " + p.description).toLowerCase().includes(search.toLowerCase())
+    ), [projects, search]
   );
 
   function addProject() {
-    if (!projectName.trim()) return alert("Please enter project name");
-    setProjects([...projects, {
+    if (!projectName.trim()) return;
+    setProjects(old => [...old, {
       id: Date.now(),
       name: projectName.trim(),
-      description: projectDescription.trim(),
+      description: projectDescription.trim() || "New workspace project",
       status: "Planning"
     }]);
     setProjectName("");
@@ -120,8 +124,8 @@ export default function Home() {
   }
 
   function addTask() {
-    if (!taskName.trim()) return alert("Please enter task name");
-    setTasks([...tasks, {
+    if (!taskName.trim()) return;
+    setTasks(old => [...old, {
       id: Date.now(),
       title: taskName.trim(),
       project: taskProject || "General",
@@ -129,15 +133,11 @@ export default function Home() {
       done: false
     }]);
     setTaskName("");
-    setTaskProject("");
-    setTaskPriority("Medium");
   }
 
   function addMember() {
-    if (!memberName.trim() || !memberEmail.trim()) {
-      return alert("Please enter member name and email");
-    }
-    setMembers([...members, {
+    if (!memberName.trim() || !memberEmail.trim()) return;
+    setMembers(old => [...old, {
       id: Date.now(),
       name: memberName.trim(),
       email: memberEmail.trim(),
@@ -145,301 +145,218 @@ export default function Home() {
     }]);
     setMemberName("");
     setMemberEmail("");
-    setMemberRole("Developer");
   }
-
-  function editProject(project: Project) {
-    const newName = window.prompt("Enter new project name:", project.name);
-    if (newName?.trim()) {
-      setProjects(projects.map(p =>
-        p.id === project.id ? { ...p, name: newName.trim() } : p
-      ));
-    }
-  }
-
-  function exportData() {
-    const data = JSON.stringify({
-      projects, tasks, members, workspace, profile, notifications
-    }, null, 2);
-    const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "worksphere-backup.json";
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  const card = "bg-white rounded-2xl border border-slate-200 p-5 shadow-sm";
-  const field = "w-full border border-slate-300 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500";
-  const primary = "bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-3 font-semibold";
-  const secondary = "bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl px-4 py-2";
-  const heading = "text-2xl font-bold text-slate-900";
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-800 md:flex">
-
-      <aside className="bg-slate-950 text-white p-5 md:w-64 md:min-h-screen md:fixed md:inset-y-0">
-        <div className="flex items-center gap-3 mb-8">
-          <div className="bg-blue-600 rounded-xl p-3 text-xl">W</div>
-          <div>
-            <h1 className="text-xl font-bold">WorkSphere</h1>
-            <p className="text-xs text-slate-400">Workspace Platform</p>
-          </div>
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-symbol">W</div>
+          <div><strong>WorkSphere</strong><small>WORKSPACE PLATFORM</small></div>
         </div>
 
-        <p className="text-xs uppercase tracking-widest text-slate-500 mb-3">Main Menu</p>
-        <nav className="grid grid-cols-2 gap-2 md:grid-cols-1">
-          {menu.map(item => (
-            <button
-              key={item.name}
-              onClick={() => { setPage(item.name); setSearch(""); }}
-              className={`text-left p-3 rounded-xl flex items-center gap-3 transition ${
-                page === item.name ? "bg-blue-600 text-white" : "text-slate-300 hover:bg-slate-800"
-              }`}
-            >
-              <span>{item.icon}</span>
-              <span className="text-sm font-medium">{item.name}</span>
+        <div className="workspace-label">WORKSPACE</div>
+        <div className="workspace-switch">
+          <span className="workspace-icon">W</span>
+          <span>{workspace}</span>
+          <span className="switch-arrow">⌄</span>
+        </div>
+
+        <div className="nav-label">MENU</div>
+        <nav className="sidebar-nav">
+          {navigation.map(item => (
+            <button key={item.name}
+              className={page === item.name ? "nav-item active" : "nav-item"}
+              onClick={() => { setPage(item.name); setSearch(""); }}>
+              <span className="nav-icon">{item.icon}</span>
+              {item.name}
+              {item.name === "Tasks" && <span className="nav-count">{pendingTasks}</span>}
             </button>
           ))}
         </nav>
 
-        <div className="hidden md:block mt-12 bg-slate-900 p-4 rounded-xl">
-          <p className="text-sm font-semibold">Your Workspace</p>
-          <p className="text-xs text-slate-400 mt-2">{workspace}</p>
+        <div className="sidebar-bottom">
+          <div className="upgrade-card">
+            <div className="upgrade-icon">✦</div>
+            <strong>Make work flow.</strong>
+            <p>Keep your projects and team moving forward.</p>
+          </div>
+          <div className="profile-card">
+            <div className="avatar">A</div>
+            <div className="profile-info"><strong>{profile}</strong><small>Workspace Admin</small></div>
+            <span>•••</span>
+          </div>
         </div>
       </aside>
 
-      <main className="flex-1 min-w-0 p-4 md:p-8 md:ml-64">
-        <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-          <div>
-            <p className="text-sm text-slate-500">{workspace}</p>
-            <h2 className="text-3xl font-bold text-slate-900">{page}</h2>
-          </div>
-          <div className="flex items-center gap-3">
-            <input
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search..."
-              className="border rounded-xl px-4 py-3 w-full sm:w-52 bg-white"
-            />
-            <div className="bg-blue-100 text-blue-700 rounded-full w-11 h-11 flex items-center justify-center font-bold">
-              {profile.charAt(0).toUpperCase()}
+      <main className="main-area">
+        <header className="topbar">
+          <div className="breadcrumb">Workspace <span>/</span> <strong>{page}</strong></div>
+          <div className="top-actions">
+            <div className="search-box">
+              <span>⌕</span>
+              <input value={search} onChange={e => setSearch(e.target.value)}
+                placeholder="Search anything..." />
+              <kbd>⌘ K</kbd>
             </div>
+            <button className="icon-button" title="Notifications">♧</button>
+            <div className="top-avatar">A</div>
           </div>
         </header>
 
-        {page === "Dashboard" && (
-          <div className="space-y-7">
-            <div className="bg-gradient-to-r from-blue-700 to-indigo-600 text-white rounded-2xl p-7">
-              <p className="text-blue-100 mb-2">Welcome back, {profile}!</p>
-              <h3 className="text-3xl font-bold">Manage your work smarter.</h3>
-              <p className="mt-3 text-blue-100">All your projects, tasks and team in one place.</p>
-              <button onClick={() => setPage("Projects")} className="mt-5 bg-white text-blue-700 px-5 py-3 rounded-xl font-semibold">
-                Explore Projects →
-              </button>
-            </div>
+        <div className="content">
+          {page === "Overview" && <>
+            <section className="welcome-row">
+              <div>
+                <div className="eyebrow">YOUR WORKSPACE AT A GLANCE</div>
+                <h1>Good to see you, {profile} <span>✦</span></h1>
+                <p className="subtitle">Here&apos;s what&apos;s happening across your workspace today.</p>
+              </div>
+              <button className="primary-button" onClick={() => setPage("Projects")}>＋ New project</button>
+            </section>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-              {[
-                ["Total Projects", projects.length, "📁"],
-                ["Total Tasks", tasks.length, "✓"],
-                ["Completed Tasks", completedTasks, "🎯"],
-                ["Team Members", members.length, "👥"]
-              ].map(([label, value, icon]) => (
-                <div className={card} key={String(label)}>
-                  <div className="flex justify-between">
-                    <p className="text-slate-500">{label}</p>
-                    <span className="text-2xl">{icon}</span>
-                  </div>
-                  <p className="text-3xl font-bold mt-4">{value}</p>
-                </div>
-              ))}
-            </div>
+            <section className="stats-grid">
+              <div className="stat-card">
+                <div className="stat-top"><span>Total projects</span><span className="stat-icon purple">◫</span></div>
+                <div className="stat-number">{projects.length}</div>
+                <div className="stat-foot"><span className="positive">↗ {activeProjects} active</span><span>Across workspace</span></div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-top"><span>Tasks completed</span><span className="stat-icon green">✓</span></div>
+                <div className="stat-number">{completed}<small> / {tasks.length}</small></div>
+                <div className="stat-foot"><span className="positive">{progress}% complete</span><span>Overall progress</span></div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-top"><span>Pending tasks</span><span className="stat-icon orange">◷</span></div>
+                <div className="stat-number">{pendingTasks}</div>
+                <div className="stat-foot"><span className="warning-text">Needs attention</span><span>Open tasks</span></div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-top"><span>Team members</span><span className="stat-icon blue">♧</span></div>
+                <div className="stat-number">{members.length}</div>
+                <div className="stat-foot"><span className="positive">Team workspace</span><span>People</span></div>
+              </div>
+            </section>
 
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-              <section className={card}>
-                <div className="flex justify-between items-center mb-5">
-                  <h3 className="font-bold text-lg">Recent Projects</h3>
-                  <button onClick={() => setPage("Projects")} className="text-blue-600 text-sm">View all</button>
+            <section className="dashboard-grid">
+              <div className="panel projects-panel">
+                <div className="panel-heading">
+                  <div><h2>Projects overview</h2><p>Track your team&apos;s active work</p></div>
+                  <button className="text-button" onClick={() => setPage("Projects")}>View all ↗</button>
                 </div>
-                {projects.slice(0, 4).map(p => (
-                  <div key={p.id} className="border-b last:border-0 py-3 flex justify-between gap-3">
-                    <div>
-                      <p className="font-semibold">{p.name}</p>
-                      <p className="text-sm text-slate-500">{p.description}</p>
+                {projects.slice(0, 4).map((p, i) => {
+                  const projectTasks = tasks.filter(t => t.project === p.name);
+                  const done = projectTasks.filter(t => t.done).length;
+                  const percent = projectTasks.length ? Math.round(done / projectTasks.length * 100) : (p.status === "Completed" ? 100 : 0);
+                  return <div className="project-row" key={p.id}>
+                    <div className={"project-mark mark-" + (i % 4)}>{p.name.charAt(0).toUpperCase()}</div>
+                    <div className="project-detail">
+                      <div className="project-title-row"><strong>{p.name}</strong><span className={"status " + p.status.toLowerCase().replace(" ", "-")}>{p.status}</span></div>
+                      <p>{p.description}</p>
+                      <div className="progress-track"><div className="progress-fill" style={{width: percent + "%"}} /></div>
+                      <small>{percent}% completed · {projectTasks.length} tasks</small>
                     </div>
-                    <span className="text-xs bg-blue-50 text-blue-700 rounded-full px-3 py-1 h-fit">{p.status}</span>
-                  </div>
-                ))}
-                {projects.length === 0 && <p className="text-slate-500">No projects yet.</p>}
-              </section>
+                  </div>;
+                })}
+                {projects.length === 0 && <div className="empty-state">No projects yet. Create your first project.</div>}
+              </div>
 
-              <section className={card}>
-                <div className="flex justify-between items-center mb-5">
-                  <h3 className="font-bold text-lg">Task Progress</h3>
-                  <button onClick={() => setPage("Tasks")} className="text-blue-600 text-sm">View tasks</button>
+              <div className="panel tasks-panel">
+                <div className="panel-heading">
+                  <div><h2>My tasks</h2><p>Your latest assignments</p></div>
+                  <button className="text-button" onClick={() => setPage("Tasks")}>View all ↗</button>
                 </div>
-                <p className="text-4xl font-bold">{tasks.length ? Math.round(completedTasks / tasks.length * 100) : 0}%</p>
-                <div className="w-full bg-slate-100 rounded-full h-3 mt-4">
-                  <div className="bg-blue-600 h-3 rounded-full" style={{ width: `${tasks.length ? completedTasks / tasks.length * 100 : 0}%` }} />
-                </div>
-                <p className="text-sm text-slate-500 mt-3">{completedTasks} of {tasks.length} tasks completed</p>
-              </section>
+                {tasks.slice(0, 5).map(t => <div className="task-row" key={t.id}>
+                  <button className={t.done ? "task-check checked" : "task-check"}
+                    onClick={() => setTasks(old => old.map(x => x.id === t.id ? {...x, done: !x.done} : x))}>
+                    {t.done ? "✓" : ""}
+                  </button>
+                  <div className="task-detail"><strong className={t.done ? "task-done" : ""}>{t.title}</strong><small>{t.project}</small></div>
+                  <span className={"priority " + t.priority.toLowerCase()}>{t.priority}</span>
+                </div>)}
+                {tasks.length === 0 && <div className="empty-state">No tasks yet.</div>}
+              </div>
+            </section>
+
+            <section className="panel quick-panel">
+              <div><h2>Workspace progress</h2><p>Keep your team focused and moving forward.</p></div>
+              <div className="big-progress"><div className="big-progress-fill" style={{width: progress + "%"}} /></div>
+              <strong>{progress}%</strong>
+              <button className="secondary-button" onClick={() => setPage("Tasks")}>Manage tasks</button>
+            </section>
+          </>}
+
+          {page === "Projects" && <section className="page-section">
+            <div className="page-heading"><div><div className="eyebrow">WORK MANAGEMENT</div><h1>Projects</h1><p className="subtitle">Organize and track all your work in one place.</p></div></div>
+            <div className="panel form-panel">
+              <h2>Create a project</h2>
+              <div className="form-grid">
+                <input value={projectName} onChange={e => setProjectName(e.target.value)} placeholder="Project name" />
+                <input value={projectDescription} onChange={e => setProjectDescription(e.target.value)} placeholder="Short description" />
+                <button className="primary-button" onClick={addProject}>＋ Add project</button>
+              </div>
             </div>
-          </div>
-        )}
+            <div className="project-cards">
+              {filteredProjects.map((p, i) => <div className="panel project-card" key={p.id}>
+                <div className={"project-mark mark-" + (i % 4)}>{p.name.charAt(0)}</div>
+                <span className={"status " + p.status.toLowerCase().replace(" ", "-")}>{p.status}</span>
+                <h2>{p.name}</h2><p>{p.description}</p>
+                <div className="card-footer"><span>{tasks.filter(t => t.project === p.name).length} tasks</span><button className="delete-button" onClick={() => setProjects(old => old.filter(x => x.id !== p.id))}>Delete</button></div>
+              </div>)}
+            </div>
+          </section>}
 
-        {page === "Projects" && (
-          <div className="space-y-6">
-            <section className={card}>
-              <h3 className="font-bold text-lg mb-4">+ Create New Project</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <input className={field} placeholder="Project name" value={projectName} onChange={e => setProjectName(e.target.value)} />
-                <input className={field} placeholder="Project description" value={projectDescription} onChange={e => setProjectDescription(e.target.value)} />
+          {page === "Tasks" && <section className="page-section">
+            <div className="eyebrow">WORK MANAGEMENT</div><h1>Tasks</h1><p className="subtitle">Plan, prioritize and complete your work.</p>
+            <div className="panel form-panel"><h2>Create a task</h2>
+              <div className="form-grid">
+                <input value={taskName} onChange={e => setTaskName(e.target.value)} placeholder="What needs to be done?" />
+                <select value={taskProject} onChange={e => setTaskProject(e.target.value)}><option value="">General</option>{projects.map(p => <option key={p.id}>{p.name}</option>)}</select>
+                <select value={taskPriority} onChange={e => setTaskPriority(e.target.value)}><option>Low</option><option>Medium</option><option>High</option></select>
+                <button className="primary-button" onClick={addTask}>＋ Add task</button>
               </div>
-              <button onClick={addProject} className={`${primary} mt-4`}>Add Project</button>
-            </section>
+            </div>
+            <div className="panel table-panel">
+              <div className="panel-heading"><div><h2>All tasks</h2><p>{filteredTasks.length} tasks in your workspace</p></div></div>
+              {filteredTasks.map(t => <div className="task-row task-row-large" key={t.id}>
+                <button className={t.done ? "task-check checked" : "task-check"} onClick={() => setTasks(old => old.map(x => x.id === t.id ? {...x, done: !x.done} : x))}>{t.done ? "✓" : ""}</button>
+                <div className="task-detail"><strong className={t.done ? "task-done" : ""}>{t.title}</strong><small>{t.project}</small></div>
+                <span className={"priority " + t.priority.toLowerCase()}>{t.priority}</span>
+                <button className="delete-button" onClick={() => setTasks(old => old.filter(x => x.id !== t.id))}>Delete</button>
+              </div>)}
+            </div>
+          </section>}
 
-            <section className={card}>
-              <h3 className="font-bold text-lg mb-4">All Projects ({filteredProjects.length})</h3>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {filteredProjects.map(p => (
-                  <div key={p.id} className="border rounded-xl p-5">
-                    <div className="flex justify-between gap-2">
-                      <h4 className="font-bold text-lg">{p.name}</h4>
-                      <span className="text-xs text-blue-700 bg-blue-50 rounded-full px-3 py-1 h-fit">{p.status}</span>
-                    </div>
-                    <p className="text-sm text-slate-500 mt-2">{p.description || "No description"}</p>
-                    <div className="flex gap-2 mt-5">
-                      <button onClick={() => editProject(p)} className={secondary}>Edit</button>
-                      <button onClick={() => setProjects(projects.filter(x => x.id !== p.id))} className="text-red-600 bg-red-50 px-4 py-2 rounded-xl">Delete</button>
-                      <select value={p.status} onChange={e => setProjects(projects.map(x => x.id === p.id ? {...x, status: e.target.value} : x))} className="border rounded-xl px-2 text-sm min-w-0">
-                        <option>Planning</option>
-                        <option>In Progress</option>
-                        <option>Completed</option>
-                      </select>
-                    </div>
-                  </div>
-                ))}
+          {page === "Team" && <section className="page-section">
+            <div className="eyebrow">PEOPLE & COLLABORATION</div><h1>Team members</h1><p className="subtitle">Manage the people in your workspace.</p>
+            <div className="panel form-panel"><h2>Invite a team member</h2>
+              <div className="form-grid">
+                <input value={memberName} onChange={e => setMemberName(e.target.value)} placeholder="Full name" />
+                <input value={memberEmail} onChange={e => setMemberEmail(e.target.value)} placeholder="Email address" />
+                <select value={memberRole} onChange={e => setMemberRole(e.target.value)}><option>Developer</option><option>Manager</option><option>Designer</option><option>Administrator</option></select>
+                <button className="primary-button" onClick={addMember}>＋ Add member</button>
               </div>
-              {filteredProjects.length === 0 && <p className="text-slate-500">No projects found.</p>}
-            </section>
-          </div>
-        )}
+            </div>
+            <div className="project-cards">
+              {members.map(m => <div className="panel member-card" key={m.id}>
+                <div className="member-avatar">{m.name.charAt(0).toUpperCase()}</div>
+                <h2>{m.name}</h2><p>{m.email}</p><span className="status planning">{m.role}</span>
+                <button className="delete-button" onClick={() => setMembers(old => old.filter(x => x.id !== m.id))}>Remove member</button>
+              </div>)}
+            </div>
+          </section>}
 
-        {page === "Tasks" && (
-          <div className="space-y-6">
-            <section className={card}>
-              <h3 className="font-bold text-lg mb-4">+ Create New Task</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <input className={field} placeholder="Task name" value={taskName} onChange={e => setTaskName(e.target.value)} />
-                <select className={field} value={taskProject} onChange={e => setTaskProject(e.target.value)}>
-                  <option value="">Select project</option>
-                  {projects.map(p => <option key={p.id} value={p.name}>{p.name}</option>)}
-                </select>
-                <select className={field} value={taskPriority} onChange={e => setTaskPriority(e.target.value)}>
-                  <option>Low</option>
-                  <option>Medium</option>
-                  <option>High</option>
-                </select>
-              </div>
-              <button onClick={addTask} className={`${primary} mt-4`}>Add Task</button>
-            </section>
-
-            <section className={card}>
-              <h3 className="font-bold text-lg mb-4">All Tasks ({filteredTasks.length})</h3>
-              <div className="space-y-3">
-                {filteredTasks.map(t => (
-                  <div key={t.id} className="border rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-                    <label className="flex items-center gap-3 flex-1 min-w-0">
-                      <input type="checkbox" checked={t.done} onChange={e => setTasks(tasks.map(x => x.id === t.id ? {...x, done: e.target.checked} : x))} className="w-5 h-5" />
-                      <span className={t.done ? "line-through text-slate-400" : "font-medium"}>{t.title}
-                        <span className="block text-xs text-slate-500 mt-1">{t.project}</span>
-                      </span>
-                    </label>
-                    <span className={`text-xs px-3 py-1 rounded-full ${t.priority === "High" ? "bg-red-100 text-red-700" : t.priority === "Medium" ? "bg-yellow-100 text-yellow-700" : "bg-green-100 text-green-700"}`}>{t.priority}</span>
-                    <button onClick={() => setTasks(tasks.filter(x => x.id !== t.id))} className="text-red-600 text-sm">Delete</button>
-                  </div>
-                ))}
-              </div>
-              {filteredTasks.length === 0 && <p className="text-slate-500">No tasks found.</p>}
-            </section>
-          </div>
-        )}
-
-        {page === "Team Members" && (
-          <div className="space-y-6">
-            <section className={card}>
-              <h3 className="font-bold text-lg mb-4">+ Add Team Member</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <input className={field} placeholder="Full name" value={memberName} onChange={e => setMemberName(e.target.value)} />
-                <input className={field} type="email" placeholder="Email address" value={memberEmail} onChange={e => setMemberEmail(e.target.value)} />
-                <select className={field} value={memberRole} onChange={e => setMemberRole(e.target.value)}>
-                  <option>Developer</option>
-                  <option>Administrator</option>
-                  <option>Manager</option>
-                  <option>Designer</option>
-                </select>
-              </div>
-              <button onClick={addMember} className={`${primary} mt-4`}>Add Member</button>
-            </section>
-
-            <section className={card}>
-              <h3 className="font-bold text-lg mb-4">Team Members ({filteredMembers.length})</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {filteredMembers.map(m => (
-                  <div key={m.id} className="border rounded-xl p-5">
-                    <div className="w-12 h-12 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center text-xl font-bold">{m.name.charAt(0).toUpperCase()}</div>
-                    <h4 className="font-bold mt-3">{m.name}</h4>
-                    <p className="text-sm text-slate-500 break-all">{m.email}</p>
-                    <p className="text-sm text-blue-700 mt-2">{m.role}</p>
-                    <button onClick={() => setMembers(members.filter(x => x.id !== m.id))} className="text-red-600 text-sm mt-4">Remove Member</button>
-                  </div>
-                ))}
-              </div>
-              {filteredMembers.length === 0 && <p className="text-slate-500">No members found.</p>}
-            </section>
-          </div>
-        )}
-
-        {page === "Settings" && (
-          <div className="max-w-3xl space-y-5">
-            <section className={card}>
-              <h3 className="font-bold text-xl mb-5">Profile Settings</h3>
-              <label className="block text-sm font-medium mb-2">Your Name</label>
-              <input className={field} value={profile} onChange={e => setProfile(e.target.value)} />
-              <p className="text-xs text-slate-500 mt-2">This name appears in your dashboard greeting.</p>
-            </section>
-
-            <section className={card}>
-              <h3 className="font-bold text-xl mb-5">Workspace Settings</h3>
-              <label className="block text-sm font-medium mb-2">Workspace Name</label>
-              <input className={field} value={workspace} onChange={e => setWorkspace(e.target.value)} />
-            </section>
-
-            <section className={card}>
-              <h3 className="font-bold text-xl mb-5">Notifications</h3>
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="font-medium">Enable Notifications</p>
-                  <p className="text-sm text-slate-500">Notification preference for this browser</p>
-                </div>
-                <input type="checkbox" checked={notifications} onChange={e => setNotifications(e.target.checked)} className="w-6 h-6" />
-              </div>
-            </section>
-
-            <section className={card}>
-              <h3 className="font-bold text-xl mb-3">Data Management</h3>
-              <p className="text-sm text-slate-500 mb-4">Download a backup of your workspace data.</p>
-              <button onClick={exportData} className={primary}>Download Data Backup</button>
-              <p className="text-xs text-slate-500 mt-4">Your changes are automatically saved in this browser.</p>
-            </section>
-          </div>
-        )}
-
-        <footer className="text-center text-xs text-slate-400 mt-12 pb-5">
-          WorkSphere • Workspace Management Platform
-        </footer>
+          {page === "Settings" && <section className="page-section">
+            <div className="eyebrow">PREFERENCES</div><h1>Settings</h1><p className="subtitle">Customize your workspace.</p>
+            <div className="panel settings-panel">
+              <h2>Workspace settings</h2><label>Workspace name</label>
+              <input value={workspace} onChange={e => setWorkspace(e.target.value)} />
+              <label>Your display name</label><input value={profile} onChange={e => setProfile(e.target.value)} />
+              <p className="settings-note">Changes are saved automatically in this browser.</p>
+            </div>
+          </section>}
+          <footer className="footer">© 2026 WorkSphere <span>Built for better teamwork.</span></footer>
+        </div>
       </main>
     </div>
   );
